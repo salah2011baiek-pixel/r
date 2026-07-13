@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title id="pageTitle">ياس لصناعة لوازم التكييف</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .section { display: none; }
+        .active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800" onload="initializeData()">
+
+    <nav class="bg-blue-900 text-white p-4 shadow-lg flex justify-between items-center">
+        <h1 id="companyName" class="text-xl font-bold">ياس لصناعة لوازم التكييف</h1>
+        <div class="flex gap-2">
+            <select id="userRole" onchange="checkRole()" class="bg-blue-800 text-white p-1 rounded text-sm">
+                <option value="customer" id="optCustomer">زبون</option>
+                <option value="admin" id="optAdmin">مدير الشركة</option>
+            </select>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto mt-10 p-6">
+        <!-- القائمة الرئيسية -->
+        <div id="mainMenu" class="section active grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button onclick="showSection('priceSection')" class="bg-yellow-600 text-white p-8 rounded-xl shadow-lg">نظام التسعير</button>
+            <button onclick="showSection('aiSection')" class="bg-blue-600 text-white p-8 rounded-xl shadow-lg">المساعد الذكي</button>
+            <button onclick="showSection('complaintSection')" class="bg-green-600 text-white p-8 rounded-xl shadow-lg">الشكاوى</button>
+        </div>
+
+        <!-- قسم التسعير -->
+        <div id="priceSection" class="section bg-white p-8 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4">نظام التسعير</h2>
+            <select id="materialSelect" onchange="updatePrice()" class="w-full border p-2 mb-4 rounded">
+                <option value="68">Phinolic duct WTI (68)</option>
+                <option value="70">Phinolic duct Alpha (70)</option>
+                <option value="74">Phinolic duct King Span (74)</option>
+            </select>
+            <input type="number" id="priceValue" class="w-full border p-2 mb-2 rounded bg-gray-100" readonly>
+            <button id="confirmBtn" onclick="confirmPrice()" class="hidden bg-red-600 text-white w-full py-1 mb-4 rounded">تأكيد وتثبيت السعر</button>
+            <input type="number" id="lengthInput" placeholder="المساحة (متر مربع)" class="w-full border p-2 mb-2 rounded">
+            <button onclick="calculate()" class="bg-yellow-600 text-white w-full py-2 rounded">احسب الآن</button>
+            <div id="result" class="mt-4 font-bold text-lg"></div>
+        </div>
+
+        <!-- قسم المساعد -->
+        <div id="aiSection" class="section bg-white p-8 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4">المساعد الذكي</h2>
+            <div id="chatBox" class="h-40 border p-4 mb-4 overflow-y-auto bg-gray-100 rounded text-sm"></div>
+            <input type="text" id="aiInput" class="w-full border p-2 mb-2 rounded" placeholder="اكتب استفسارك...">
+            <button onclick="askAI()" class="bg-blue-600 text-white w-full py-2 rounded">إرسال</button>
+        </div>
+
+        <!-- قسم الشكاوى -->
+        <div id="complaintSection" class="section bg-white p-8 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4">الشكاوى</h2>
+            <textarea id="complaintText" class="w-full border p-2 mb-2 rounded" placeholder="اكتب شكواك هنا..."></textarea>
+            <button onclick="addComplaint()" class="bg-green-600 text-white w-full py-2 rounded">إرسال</button>
+            <div id="adminComplaintView" class="mt-6 p-4 bg-gray-100 rounded hidden">
+                <h3 class="font-bold mb-2">الشكاوى الواردة (للمدير فقط):</h3>
+                <ul id="complaintList" class="list-disc pr-5"></ul>
+            </div>
+        </div>
+
+        <button onclick="showSection('mainMenu')" class="mt-6 text-gray-500 underline">العودة للرئيسية</button>
+    </main>
+
+<script>
+    let complaintsArray = JSON.parse(localStorage.getItem('complaints')) || [];
+
+    function initializeData() {
+        const savedPrice = localStorage.getItem('companyPrice') || "68";
+        document.getElementById('priceValue').value = savedPrice;
+        displayComplaints();
+    }
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function updatePrice() {
+        if (!localStorage.getItem('companyPrice')) {
+            document.getElementById('priceValue').value = document.getElementById('materialSelect').value;
+        }
+    }
+
+    function confirmPrice() {
+        const val = document.getElementById('priceValue').value;
+        localStorage.setItem('companyPrice', val);
+        alert("تم تثبيت السعر لجميع المستخدمين: " + val);
+    }
+
+    function addComplaint() {
+        const txt = document.getElementById('complaintText');
+        if (txt.value.trim()) {
+            complaintsArray.push(txt.value);
+            localStorage.setItem('complaints', JSON.stringify(complaintsArray));
+            alert("تم إرسال شكواك بنجاح!");
+            txt.value = "";
+            displayComplaints();
+        }
+    }
+
+    function displayComplaints() {
+        const list = document.getElementById('complaintList');
+        list.innerHTML = complaintsArray.map(c => `<li class="mb-1">${c}</li>`).join('');
+    }
+
+    function checkRole() {
+        const role = document.getElementById('userRole').value;
+        const adminView = document.getElementById('adminComplaintView');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const priceInput = document.getElementById('priceValue');
+        
+        if (role === 'admin') {
+            const pass = prompt("أدخل كلمة المرور:");
+            if (pass === '1986') {
+                adminView.classList.remove('hidden');
+                confirmBtn.classList.remove('hidden');
+                priceInput.readOnly = false;
+                priceInput.classList.remove('bg-gray-100');
+            } else { alert("كلمة مرور خاطئة!"); document.getElementById('userRole').value = 'customer'; }
+        } else {
+            adminView.classList.add('hidden');
+            confirmBtn.classList.add('hidden');
+            priceInput.readOnly = true;
+            priceInput.classList.add('bg-gray-100');
+        }
+    }
+
+    function calculate() {
+        const total = document.getElementById('priceValue').value * document.getElementById('lengthInput').value;
+        document.getElementById('result').innerText = "الإجمالي: " + total;
+    }
+
+    function askAI() {
+        document.getElementById('chatBox').innerHTML += `<p>أنت: ${document.getElementById('aiInput').value}</p>`;
+        document.getElementById('aiInput').value = "";
+    }
+</script>
+</body>
+</html>
